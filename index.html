@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Balance Sheet</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Trading Balance Sheet</h1>
+
+        <div class="top-bar">
+            <button class="calendar-button" onclick="toggleMonthPanel()" title="Change month and year">
+                Calendar
+            </button>
+
+            <div class="month-title" id="monthTitle"></div>
+
+            <div class="month-panel" id="monthPanel">
+                <label for="monthPicker">Select Month:</label>
+                <input type="month" id="monthPicker">
+
+                <label for="manualMonth">Manual Month:</label>
+                <select id="manualMonth">
+                    <option value="01">January</option>
+                    <option value="02">February</option>
+                    <option value="03">March</option>
+                    <option value="04">April</option>
+                    <option value="05">May</option>
+                    <option value="06">June</option>
+                    <option value="07">July</option>
+                    <option value="08">August</option>
+                    <option value="09">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+
+                <label for="manualYear">Manual Year:</label>
+                <input type="number" id="manualYear" min="1900" max="2100">
+
+                <button onclick="applyManualMonth()">Apply</button>
+            </div>
+
+            <button onclick="generateMonth()">Generate</button>
+            <button onclick="saveSheet()">Save</button>
+            <button onclick="printSheet()">Print</button>
+            <button onclick="exportToExcel()">Export to Excel</button>
+            <button onclick="downloadPDF()">Download PDF</button>
+        </div>
+
+        <table id="balanceTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Day</th>
+                    <th>Daily Balance</th>
+                    <th class="lot-column">Lot</th>
+                    <th class="green-column">Pay In</th>
+                    <th class="red-column">Pay Out</th>
+                    <th class="green-column">Profit</th>
+                    <th class="red-column">Loss</th>
+                    <th>Total Balance</th>
+                </tr>
+            </thead>
+
+            <tbody id="sheetBody"></tbody>
+        </table>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
