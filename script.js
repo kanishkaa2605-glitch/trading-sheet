@@ -100,6 +100,7 @@ function collectRows() {
                 row.querySelector(column.selector).value;
         });
 
+        rowData.dailyBalanceManual = row.querySelector(".dailyBalance").dataset.manual === "true";
         return rowData;
     });
 }
@@ -132,6 +133,8 @@ function restoreRows(rows) {
 
             if (rowData[key] !== undefined) {
                 input.value = rowData[key];
+                if (["dailyBalance", "payIn", "payOut", "profit", "loss", "totalBalance"].includes(key) && Number(input.value) === 0) input.value = "";
+                if (key === "dailyBalance" && rowData.dailyBalanceManual) input.dataset.manual = "true";
             }
         });
     });
@@ -170,27 +173,27 @@ function generateMonth() {
             <td>
                 <input type="number"
                        class="dailyBalance"
-                       value="${previousTotal}">
+                       value="">
             </td>
 
             <td>
-                <input type="number" class="lot">
+                <input type="text" class="lot" maxlength="7">
             </td>
 
             <td>
-                <input type="number" class="payIn green-column" value="0">
+                <input type="text" inputmode="decimal" maxlength="7" class="payIn green-column" value="">
             </td>
 
             <td>
-                <input type="number" class="payOut red-column" value="0">
+                <input type="text" inputmode="decimal" maxlength="7" class="payOut red-column" value="">
             </td>
 
             <td>
-                <input type="number" class="profit green-column" value="0">
+                <input type="text" inputmode="decimal" maxlength="7" class="profit green-column" value="">
             </td>
 
             <td>
-                <input type="number" class="loss red-column" value="0">
+                <input type="text" inputmode="decimal" maxlength="7" class="loss red-column" value="">
             </td>
 
             <td>
@@ -214,59 +217,27 @@ function generateMonth() {
     addEvents();
 }
 
-function calculateAllRows() {
-    const rows = document.querySelectorAll("#sheetBody tr");
-
+function numericValue(input) {
+    const value = Number.parseFloat(input.value);
+    return Number.isFinite(value) ? value : 0;
+}
+function calculateAllRows(changedDailyRow = null) {
+    const rows = Array.from(document.querySelectorAll("#sheetBody tr"));
     rows.forEach((row, index) => {
-        if (index > 0) {
-            const previousTotal =
-                parseFloat(
-                    rows[index - 1]
-                    .querySelector(".totalBalance")
-                    .value
-                ) || 0;
-
-            row.querySelector(".dailyBalance").value =
-                previousTotal.toFixed(2);
+        const daily = row.querySelector(".dailyBalance");
+        if (index > 0 && row !== changedDailyRow && daily.dataset.manual !== "true") {
+            daily.value = rows[index - 1].querySelector(".totalBalance").value;
         }
-
-        const dailyBalance =
-            parseFloat(
-                row.querySelector(".dailyBalance").value
-            ) || 0;
-
-        const payIn =
-            parseFloat(
-                row.querySelector(".payIn").value
-            ) || 0;
-
-        const profit =
-            parseFloat(
-                row.querySelector(".profit").value
-            ) || 0;
-
-        const loss =
-            parseFloat(
-                row.querySelector(".loss").value
-            ) || 0;
-
-        const payOut =
-            parseFloat(
-                row.querySelector(".payOut").value
-            ) || 0;
-
-        const total =
-            dailyBalance +
-            payIn +
-            profit -
-            loss -
-            payOut;
-
-        row.querySelector(".totalBalance").value =
-            total.toFixed(2);
+        const payIn = row.querySelector(".payIn");
+        const payOut = row.querySelector(".payOut");
+        const profit = row.querySelector(".profit");
+        const loss = row.querySelector(".loss");
+        const hasEntries = [payIn, payOut, profit, loss].some(input => input.value.trim() !== "");
+        const total = numericValue(daily) + numericValue(payIn) - numericValue(payOut)
+            + numericValue(profit) - numericValue(loss);
+        row.querySelector(".totalBalance").value = hasEntries ? total.toFixed(2) : "";
     });
 }
-
 function saveSheet(showMessage = true) {
     const monthValue = getCurrentMonthKey();
 
@@ -284,27 +255,8 @@ function saveSheet(showMessage = true) {
 }
 
 function addEvents() {
-    document.querySelectorAll("#sheetBody input").forEach(input => {
-        input.addEventListener("input", () => {
-            calculateAllRows();
-            saveSheet(false);
-        });
-
-        input.addEventListener("change", function() {
-            if (this.classList.contains("date")) {
-                const row = this.closest("tr");
-                row.querySelector(".day").value = getDay(this.value);
-            }
-
-            calculateAllRows();
-            saveSheet(false);
-        });
-    });
-
-    calculateAllRows();
-    saveSheet(false);
+ document.querySelectorAll("#sheetBody input").forEach(input=>{ if(input.matches(".dailyBalance,.lot,.payIn,.payOut,.profit,.loss")) { input.disabled=false; input.readOnly=false; input.tabIndex=0; }  if(input.matches(".payIn,.profit,.payOut,.loss") && input.value!=="") input.dataset.entered="true"; input.addEventListener("input",()=>{if(input.matches(".payIn,.payOut,.profit,.loss")) input.dataset.entered="true"; if(input.classList.contains("dailyBalance")) input.dataset.manual="true"; calculateAllRows(input.classList.contains("dailyBalance")?input.closest("tr"):null);saveSheet(false);}); input.addEventListener("change",function(){if(this.matches(".payIn,.payOut,.profit,.loss")) this.dataset.entered="true"; if(this.classList.contains("date")) this.closest("tr").querySelector(".day").value=getDay(this.value);if(this.classList.contains("dailyBalance")) this.dataset.manual="true";calculateAllRows(this.classList.contains("dailyBalance")?this.closest("tr"):null);saveSheet(false);}); }); calculateAllRows(); saveSheet(false);
 }
-
 function downloadFile(fileName, mimeType, content) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -320,119 +272,6 @@ function downloadFile(fileName, mimeType, content) {
         URL.revokeObjectURL(url);
         link.remove();
     }, 100);
-}
-
-function escapeHtml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
-
-function escapeXml(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
-}
-
-function exportToExcel() {
-    saveSheet(false);
-
-    const rows = getTableData();
-    const worksheetRows = [
-        `<Row>${columns.map(column => (
-            `<Cell ss:StyleID="header"><Data ss:Type="String">${escapeXml(column.label)}</Data></Cell>`
-        )).join("")}</Row>`,
-        ...rows.map(row => (
-            `<Row>${columns.map(column => {
-                const value = row[column.label];
-                const numericValue = Number(value);
-                const isNumber = value !== "" && !Number.isNaN(numericValue);
-                let styleId = "cell";
-
-                if (column.label === "Pay In" || column.label === "Profit") {
-                    styleId = "greenCell";
-                }
-
-                if (column.label === "Pay Out" || column.label === "Loss") {
-                    styleId = "redCell";
-                }
-
-                return `
-                    <Cell ss:StyleID="${styleId}">
-                        <Data ss:Type="${isNumber ? "Number" : "String"}">${escapeXml(value)}</Data>
-                    </Cell>
-                `;
-            }).join("")}</Row>`
-        ))
-    ].join("");
-
-    const workbook = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook
-    xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-    xmlns:o="urn:schemas-microsoft-com:office:office"
-    xmlns:x="urn:schemas-microsoft-com:office:excel"
-    xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-    <Styles>
-        <Style ss:ID="header">
-            <Font ss:Bold="1" ss:Color="#FFFFFF"/>
-            <Interior ss:Color="#007BFF" ss:Pattern="Solid"/>
-            <Alignment ss:Horizontal="Center"/>
-            <Borders>
-                <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
-            </Borders>
-        </Style>
-        <Style ss:ID="cell">
-            <Font ss:Bold="1"/>
-            <Alignment ss:Horizontal="Center"/>
-            <Borders>
-                <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
-            </Borders>
-        </Style>
-        <Style ss:ID="greenCell">
-            <Font ss:Bold="1" ss:Color="#064F1F"/>
-            <Interior ss:Color="#E9F8EE" ss:Pattern="Solid"/>
-            <Alignment ss:Horizontal="Center"/>
-            <Borders>
-                <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
-            </Borders>
-        </Style>
-        <Style ss:ID="redCell">
-            <Font ss:Bold="1" ss:Color="#8B0000"/>
-            <Interior ss:Color="#FDECEC" ss:Pattern="Solid"/>
-            <Alignment ss:Horizontal="Center"/>
-            <Borders>
-                <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>
-                <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>
-            </Borders>
-        </Style>
-    </Styles>
-    <Worksheet ss:Name="${escapeXml(getCurrentMonthKey())}">
-        <Table>${worksheetRows}</Table>
-    </Worksheet>
-</Workbook>`;
-
-    downloadFile(
-        `trading-balance-sheet-${getCurrentMonthKey()}.xls`,
-        "application/vnd.ms-excel;charset=utf-8",
-        workbook
-    );
 }
 
 function escapePdfText(value) {
@@ -465,9 +304,9 @@ function buildPdf() {
     let pageLines = [];
     let y = pageHeight - margin;
 
-    function addText(text, x, currentY, size = 8, bold = false) {
+    function addText(text, x, currentY, size = 8, bold = false, color = "0 0 0") {
         pageLines.push(
-            `BT /${bold ? "F2" : "F1"} ${size} Tf ${x} ${currentY} Td (${escapePdfText(text)}) Tj ET`
+            `${color} rg BT /${bold ? "F2" : "F1"} ${size} Tf ${x} ${currentY} Td (${escapePdfText(text)}) Tj ET`
         );
     }
 
@@ -502,7 +341,8 @@ function buildPdf() {
 
         columns.forEach((column, index) => {
             const value = String(row[column.label] ?? "").slice(0, 15);
-            addText(value, x, y, 7);
+            const color = column.label === "Pay In" || column.label === "Profit" ? "0 0.55 0.18" : (column.label === "Pay Out" || column.label === "Loss" ? "0.78 0.08 0.12" : "0 0 0");
+            addText(value, x, y, 7, column.label === "Pay In" || column.label === "Pay Out" || column.label === "Profit" || column.label === "Loss", color);
             x += colWidths[index];
         });
 

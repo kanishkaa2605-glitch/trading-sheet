@@ -93,19 +93,21 @@ button:hover {
 table {
     width: 100%;
     border-collapse: collapse;
-    background: white;
+    background: #050505;
     table-layout: fixed;
 }
 
 th,
 td {
-    border: 1px solid #ddd;
+    border: 1px solid #111;
     padding: 8px;
     text-align: center;
+    background: #050505;
+    color: white;
 }
 
 th {
-    background: #007bff;
+    background: #000;
     color: white;
 }
 
@@ -116,44 +118,44 @@ td:nth-child(4) {
 
 .green-column,
 th.green-column {
-    color: #064f1f;
+    color: #00b84a;
 }
 
 .red-column,
 th.red-column {
-    color: #8b0000;
+    color: #ff3b3b;
 }
 
 th.green-column {
-    background: #0a7a2f;
-    color: white;
+    background: #000;
+    color: #00b84a;
 }
 
 th.red-column {
-    background: #c51f1f;
-    color: white;
+    background: #000;
+    color: #ff3b3b;
 }
 
 input.payIn,
 input.profit {
-    color: #064f1f;
+    color: #00b84a;
     font-weight: 900;
 }
 
 input.payOut,
 input.loss {
-    color: #8b0000;
+    color: #ff3b3b;
     font-weight: 900;
 }
 
 td:nth-child(5),
 td:nth-child(7) {
-    background: #e9f8ee;
+    background: #050505;
 }
 
 td:nth-child(6),
 td:nth-child(8) {
-    background: #fdecec;
+    background: #050505;
 }
 
 input {
@@ -162,6 +164,7 @@ input {
     padding: 5px;
     text-align: center;
     background: transparent;
+    color: white;
 }
 
 input:focus {
@@ -189,3 +192,23 @@ input:focus {
         padding: 4px;
     }
 }
+
+/* Light spreadsheet styling and seven-character entry columns. */
+table, th, td { background: #fff; color: #17212b; }
+th { background: #1769aa; color: #fff; }
+th.green-column, th.red-column { background: #1769aa; }
+td { border-color: #bdc9d4; }
+td:nth-child(5), td:nth-child(6), td:nth-child(7), td:nth-child(8) { background: #fff; }
+input.payIn, input.profit { color: #17212b; font-weight: 900; }
+input.payOut, input.loss { color: #17212b; font-weight: 900; }
+input { color: #17212b; }
+@media print {
+ @page { size: A4 landscape; margin: 8mm; }
+ .container { overflow: visible; }
+ table { width: 100%; }
+ th, td { padding: 3px; }
+}
+input.payIn[data-entered="true"], input.profit[data-entered="true"] { color: #00852b; }
+input.payOut[data-entered="true"], input.loss[data-entered="true"] { color: #cf202f; }
+
+th.green-column, th.red-column { color: #fff; }
